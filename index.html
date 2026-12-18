@@ -88,15 +88,16 @@ async function autoScan(){
  const names=['Gym / Fitness Centre','Hotel','Restaurant','Cafe','Salon / Beauty','Real Estate Agency','Guest House'];
  const radius=+$('radius').value,limit=Math.max(10,Math.floor(+$('limit').value/2)),scope=$('scope').value;
  current=[];$('results').innerHTML='';$('status').textContent='Auto-scan started. Searching categories one by one…';
- let completed=0,failures=0;
+ let completed=0,failures=0,lastFail='';
  for(let i=0;i<categories.length;i++){
   $('status').textContent=`Auto-scan: ${names[i]} (${i+1}/${categories.length})…`;
-  try{let rows=await fetchCategory(place,categories[i],radius,limit,scope);current.push(...rows);completed++}catch(e){failures++}
+  try{let rows=await fetchCategory(place,categories[i],radius,limit,scope);current.push(...rows);completed++}catch(e){failures++;lastFail=e.message||String(e)}
   $('summary').textContent=`${current.length} prospects found so far • ${completed} categories searched`;
   renderResults();
  }
  const unique=[...new Map(current.map(x=>[x.id,x])).values()];current=unique;
- $('status').textContent=`${scope==='country'?'Country/region':'City-radius'} auto-scan finished: ${completed} categories searched, ${current.length} prospects found${failures?`, ${failures} category searches failed`:''}.`;
+ $('status').textContent=`${scope==='country'?'Country/region':'City-radius'} auto-scan finished: ${completed} categories searched, ${current.length} prospects found${failures?`, ${failures} category searches failed`:''}.`
+ if(failures&&lastFail)$('status').textContent+=' Reason: '+lastFail;
  $('summary').textContent=`Auto-scan results for ${place}: ${current.length} businesses with no website listed.`;
  renderResults();
 }
