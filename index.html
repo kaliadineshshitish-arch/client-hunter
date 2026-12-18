@@ -43,10 +43,19 @@ async function fetchCategory(place,category,radius,limit,scope){
   areaQuery=`(around:${radius},${lat},${lon})["${k}"="${v}"];`;
  }
  const query=`[out:json][timeout:50];(nwr${areaQuery});out center tags ${limit};`;
- const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
+ const endpoints=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter','https://overpass.private.coffee/api/interpreter'];
  let data=null,lastErr=null;
- for(const endpoint of endpoints){try{const res=await fetch(endpoint,{method:'POST',body:query,headers:{'Content-Type':'text/plain;charset=UTF-8'}});if(!res.ok)throw Error('Map service returned '+res.status);data=await res.json();break}catch(e){lastErr=e}}
- if(!data)throw lastErr||Error('Map data service unavailable.');
+ for(const endpoint of endpoints){
+  try{
+   const res=await fetch(endpoint,{method:'POST',body:query,headers:{'Content-Type':'text/plain;charset=UTF-8'}});
+   if(!res.ok)throw Error('busy ('+res.status+')');
+   const text=await res.text();
+   if(text.trimStart().startsWith('<'))throw Error('busy (server sent an error page)');
+   data=JSON.parse(text);
+   break;
+  }catch(e){lastErr=e}
+ }
+ if(!data)throw Error('The map server is busy right now. Try again in a minute, or use a city name instead of a whole country.');
  let rows=(data.elements||[]).map(el=>{let t=el.tags||{},c=el.lat?{lat:el.lat,lon:el.lon}:el.center?{lat:el.center.lat,lon:el.center.lon}:null;if(!c)return null;
  const get=(...keys)=>{for(const key of keys)if(t[key])return t[key];return ''};
  const name=get('name','brand')||'Unnamed business';
